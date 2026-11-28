@@ -32,7 +32,6 @@ build/
 ### VS Code ###
 /.vscode/*
 !/.vscode/tasks.json
-!.vscode/tasks.json
 
 # Local dependencies, generated output, secrets, and user uploads
 /frontend/node_modules/

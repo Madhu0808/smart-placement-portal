@@ -15,10 +15,11 @@ Open two Terminal windows.
 ### 1. Start the backend
 
 ```sh
-cd "/Users/apple/Desktop/placement-portal 2"
 export JWT_SECRET="$(openssl rand -base64 48)"
 bash ./mvnw spring-boot:run
 ```
+
+Run this from the project root folder. If Terminal opens somewhere else, first change directory to the folder where you saved the project.
 
 The API starts at `http://localhost:8080`. Keep this Terminal window open while using the portal. If you restart the backend and want existing browser sessions to remain valid, reuse the same `JWT_SECRET` value.
 
@@ -27,7 +28,7 @@ The API starts at `http://localhost:8080`. Keep this Terminal window open while 
 In the second Terminal window:
 
 ```sh
-cd "/Users/apple/Desktop/placement-portal 2/frontend"
+cd frontend
 npm ci
 npm run dev
 ```
