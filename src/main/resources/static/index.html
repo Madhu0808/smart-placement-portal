@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Smart Placement & Skill-Gap Portal</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 20px; }
+    .container { max-width: 900px; margin: auto; }
+    h1 { color: #1e293b; }
+    .card { background: white; padding: 16px; border-radius: 8px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+    button { background: #2563eb; color: white; border: none; padding: 8px 14px; border-radius: 5px; cursor: pointer; margin-right: 8px; }
+    button.green { background: #16a34a; }
+    input { padding: 8px; width: 320px; border: 1px solid #cbd5e1; border-radius: 5px; }
+    .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 13px; margin: 2px; }
+    .match { background: #dcfce7; color: #166534; }
+    .miss { background: #fee2e2; color: #991b1b; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Smart Placement &amp; Internship Portal</h1>
+
+  <!-- Student Profile & Live Skill Updater -->
+  <div class="card">
+    <h3>Student Profile: <span id="studentName">Loading...</span></h3>
+    <p>Current Skills: <strong id="currentSkills"></strong></p>
+    <input type="text" id="skillInput" placeholder="e.g., Java, SQL, Spring Boot, Git" />
+    <button onclick="updateSkills()">Update My Skills</button>
+  </div>
+
+  <!-- Skill-Gap Analysis Output Box -->
+  <div class="card" id="gapBox" style="display:none; border-left: 5px solid #2563eb;">
+    <h3 id="gapTitle">Skill-Gap Analysis</h3>
+    <p><strong>Readiness Match Score:</strong> <span id="matchScore"></span>%</p>
+    <p><strong>Matched Skills:</strong> <span id="matchedList"></span></p>
+    <p><strong>Missing Skills:</strong> <span id="missingList"></span></p>
+    <p><strong>AI / Smart Learning Roadmap:</strong></p>
+    <ul id="roadmapList"></ul>
+  </div>
+
+  <!-- Available Jobs & Internships -->
+  <h2>Open Placements &amp; Internships</h2>
+  <div id="jobsList"></div>
+</div>
+
+<script>
+  const STUDENT_ID = 1; // Uses our sample student Vara Prasad
+
+  // 1. Load Student Info & Jobs when page opens
+  async function loadDashboard() {
+    const stuRes = await fetch("/api/students");
+    const students = await stuRes.json();
+    const me = students[0];
+    document.getElementById("studentName").innerText = me.name;
+    document.getElementById("currentSkills").innerText = me.skills;
+    document.getElementById("skillInput").value = me.skills;
+
+    const jobRes = await fetch("/api/jobs");
+    const jobs = await jobRes.json();
+    const container = document.getElementById("jobsList");
+    container.innerHTML = "";
+
+    jobs.forEach(job => {
+      container.innerHTML += `
+        <div class="card">
+          <h3>${job.title} <small>(${job.type})</small></h3>
+          <p><strong>Company:</strong> ${job.company}</p>
+          <p><strong>Required Skills:</strong> ${job.requiredSkills}</p>
+          <button onclick="checkSkillGap(${job.id})">Check Skill Gap</button>
+          <button class="green" onclick="applyJob(${job.id})">Apply Now</button>
+        </div>
+      `;
+    });
+  }
+
+  // 2. Call Backend Skill-Gap Endpoint
+  async function checkSkillGap(jobId) {
+    const res = await fetch(`/api/skill-gap?studentId=${STUDENT_ID}&jobId=${jobId}`);
+    const data = await res.json();
+
+    document.getElementById("gapBox").style.display = "block";
+    document.getElementById("gapTitle").innerText = `Skill-Gap Report: ${data.jobTitle} (${data.company})`;
+    document.getElementById("matchScore").innerText = data.matchPercentage;
+
+    document.getElementById("matchedList").innerHTML =
+      data.matchedSkills.map(s => `<span class="badge match">${s}</span>`).join("") || "None";
+
+    document.getElementById("missingList").innerHTML =
+      data.missingSkills.map(s => `<span class="badge miss">${s}</span>`).join("") || "None - 100% Ready!";
+
+    document.getElementById("roadmapList").innerHTML =
+      data.learningRoadmap.map(step => `<li>${step}</li>`).join("");
+  }
+
+  // 3. Update Student Skills Live
+  async function updateSkills() {
+    const newSkills = document.getElementById("skillInput").value;
+    await fetch(`/api/students/${STUDENT_ID}/skills?skills=${encodeURIComponent(newSkills)}`, {
+      method: "PUT"
+    });
+    alert("Skills updated! Click 'Check Skill Gap' again to see your new score.");
+    loadDashboard();
+  }
+
+  // 4. Apply for Job
+  async function applyJob(jobId) {
+    const res = await fetch(`/api/applications?studentId=${STUDENT_ID}&jobId=${jobId}`, {
+      method: "POST"
+    });
+    const app = await res.json();
+    alert(`Applied to ${app.jobTitle}! Recorded Readiness Score: ${app.matchScore}%`);
+  }
+
+  loadDashboard();
+</script>
+</body>
+</html>
